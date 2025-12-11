@@ -1,0 +1,60 @@
+import pkg from "@prisma/client";
+const { PrismaClient } = pkg;
+
+const prisma = new PrismaClient();
+
+export const resolvers = {
+  Query: {
+    users: () => prisma.user.findMany(),
+    user: (_, args) => prisma.user.findUnique({ 
+        where: { id: args.id },
+        include: { posts: true }
+    }),
+
+    posts: () => prisma.post.findMany({ include: { user: true } }),
+    post: (_, args) => prisma.post.findUnique({
+      where: { id: args.id },
+      include: { user: true },
+    }),
+  },
+  Mutation: {
+    createUser: (_, args) =>
+      prisma.user.create({ data: { name: args.name, email: args.email } }),
+
+    updateUser: async (_, args) => {
+      const { id, name, email } = args;
+      return prisma.user.update({
+        where: { id },
+        data: {
+          name: name !== undefined ? name : undefined,
+          email: email !== undefined ? email : undefined,
+        },
+      });
+    },
+
+    deleteUser: async (_, args) => {
+      return prisma.user.delete({
+        where: { id: args.id },
+      });
+    },
+
+    createPost: (_, args) =>
+      prisma.post.create({
+        data: {
+          title: args.title,
+          content: args.content,
+          userId: args.userId,
+        },
+      }),
+  },
+
+  User: {
+    posts: (parent) =>
+      prisma.post.findMany({ where: { userId: parent.id } })
+  },
+
+  Post: {
+    user: (parent) =>
+      prisma.user.findUnique({ where: { id: parent.userId } })
+  }
+};
